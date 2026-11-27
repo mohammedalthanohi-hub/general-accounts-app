@@ -1,65 +1,116 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#123b35"><link rel="manifest" href="manifest.webmanifest"><title>الحسابات العامة</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#123b35">
+<link rel="manifest" href="manifest.webmanifest">
+<title>الحسابات العامة</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#182b28;font-family:system-ui,Tahoma,Arial,sans-serif}.top{background:#123b35;color:#fff;padding:24px 18px;border-radius:0 0 22px 22px}.top h1{margin:0 0 5px}.top p{margin:0;color:#d5e4df}.wrap{max-width:760px;margin:auto;padding:16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:white;border:1px solid #e1e9e5;border-radius:16px;padding:16px;box-shadow:0 3px 12px #123b350c}.account{text-align:right;color:inherit;cursor:pointer}.account h2{margin:0 0 8px;font-size:18px}.amount{font-size:23px;font-weight:800}.positive{color:#14734e}.negative{color:#b34232}.muted{font-size:13px;color:#71817b}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:20px 2px 12px}.head h2{font-size:19px;margin:0}button{font:inherit;border:0;border-radius:10px;padding:11px 14px;background:#176b58;color:white;cursor:pointer}.secondary{background:#e7f0ec;color:#145344}.danger{background:#fff0ed;color:#a43a2b}.open{width:100%;text-align:right;background:white;color:#182b28;border:1px solid #e1e9e5;padding:15px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.pill{font-size:12px;padding:4px 9px;border-radius:20px;background:#e7f0ec;color:#176b58}.section{margin-bottom:10px}.hidden{display:none!important}.balance{font-size:26px;font-weight:800;margin:7px 0 14px}.empty{text-align:center;color:#7b8984;padding:22px}.tx{padding:12px 0;border-bottom:1px solid #edf1ef}.modal{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;padding:12px}.dialog{background:white;border-radius:18px;padding:18px;width:min(100%,540px);max-height:90vh;overflow:auto}.dialog h2{margin:0 0 14px}.field{display:block;margin:12px 0}.field span{display:block;font-size:13px;color:#53645f;margin-bottom:6px}input{width:100%;padding:12px;border:1px solid #ccd8d2;border-radius:10px;font:inherit}.actions{display:flex;gap:8px;margin-top:16px}.actions button{flex:1}.footer{text-align:center;color:#89958f;font-size:12px;padding:22px}@media(max-width:430px){.grid{grid-template-columns:1fr}}
-</style></head>
+:root{--green:#155d4d;--green2:#e6f2ed;--red:#a83e32;--red2:#fff0ed;--ink:#20332e;--muted:#71817a;--line:#e2eae6;--bg:#f3f6f4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma,Arial,sans-serif}
+.top{background:#123b35;color:white;padding:22px 16px;border-radius:0 0 22px 22px}.top h1{margin:0 0 5px;font-size:24px}.top p{margin:0;color:#d5e4df;font-size:13px}
+.wrap{max-width:980px;margin:auto;padding:15px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 3px 12px #123b3509}
+button{font:inherit;border:0;border-radius:10px;padding:10px 13px;background:var(--green);color:white;cursor:pointer}
+button:disabled{opacity:.5}.secondary{background:var(--green2);color:var(--green)}.danger{background:var(--red2);color:var(--red)}.account{width:100%;text-align:right;cursor:pointer;color:var(--ink);border:2px solid transparent}.account.active{border-color:var(--green);background:#f5fbf8}.account h2{font-size:17px;margin:0 0 7px}.amount{font-size:23px;font-weight:800}.positive{color:#14734e}.negative{color:var(--red)}
+.muted{font-size:12px;color:var(--muted)}.head{display:flex;justify-content:space-between;align-items:center;gap:9px;margin:20px 1px 12px}.head h2{font-size:18px;margin:0}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.row.wrap{flex-wrap:wrap}
+.group{margin:12px 0}.group-title{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;background:#eaf1ed;border-radius:12px}.group-title strong{font-size:15px}.small-actions{display:flex;gap:5px}.small-actions button{padding:7px 9px;font-size:12px}
+.section-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;padding:9px 0 2px}.section-card{text-align:right;background:white;color:var(--ink);border:1px solid var(--line);padding:13px;width:100%}.section-card strong{display:block;margin-bottom:7px}.section-card .amount{font-size:19px}
+.empty{text-align:center;color:var(--muted);padding:22px}.hidden{display:none!important}
+.toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.detail-title{font-size:19px;margin:0}.balance{font-size:25px;font-weight:800;margin:7px 0 12px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:white}table{width:100%;border-collapse:collapse;min-width:690px}th,td{padding:11px 9px;text-align:center;border-bottom:1px solid #edf1ef;white-space:nowrap}th{background:#edf4f0;color:#38554a;font-size:13px}td{font-size:14px}tr:last-child td{border-bottom:0}.actions-cell button{padding:6px 8px;font-size:12px;margin:2px}
+.modal{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;padding:10px;z-index:10}.dialog{background:white;border-radius:18px;padding:18px;width:min(100%,520px);max-height:90vh;overflow:auto}.dialog h2{margin:0 0 12px;font-size:19px}.field{display:block;margin:12px 0}.field span{display:block;font-size:13px;color:#53645f;margin-bottom:6px}input{width:100%;padding:12px;border:1px solid #ccd8d2;border-radius:10px;font:inherit;background:white}.actions{display:flex;gap:8px;margin-top:16px}.actions button{flex:1}.footer{text-align:center;color:#89958f;font-size:12px;padding:20px}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.wrap{padding:12px}.top{padding:19px 14px}.head{align-items:flex-start}.head button{font-size:13px;padding:9px}}
+</style>
+</head>
 <body>
-<header class="top"><div class="wrap"><h1>الحسابات العامة</h1><p>إدارة الإيراد العام والخرج العام والأقسام التابعة لهما</p></div></header>
+<header class="top"><div class="wrap"><h1>الحسابات العامة</h1><p>دفتر الإيراد العام ودفتر الخرج العام</p></div></header>
 <main class="wrap">
-<div class="grid">
-<button class="card account" onclick="showAccount('income')"><h2>الإيراد العام</h2><div class="amount positive" id="incomeTotal">0</div><div class="muted">إجمالي الرصيد</div></button>
-<button class="card account" onclick="showAccount('expense')"><h2>الخرج العام</h2><div class="amount negative" id="expenseTotal">0</div><div class="muted">إجمالي الرصيد</div></button>
-</div>
-<div class="head"><h2 id="listTitle">أقسام الحسابات</h2><button onclick="openSectionForm()">＋ إضافة قسم</button></div>
-<div id="sections"></div><div id="detail" class="card hidden"></div>
-<div class="card" style="margin-top:16px"><h3>النسخ الاحتياطي</h3><p class="muted">احفظ نسخة من الحسابات أو استعد نسخة سابقة.</p><button onclick="backupData()">حفظ نسخة احتياطية</button><label class="secondary" style="display:inline-block;padding:11px 14px;border-radius:10px;margin-right:6px">استعادة نسخة<input id="restoreFile" type="file" accept=".json,application/json" hidden onchange="restoreData(event)"></label></div>
-<div class="footer">نسخة أولية · البيانات محفوظة محلياً على هذا الجهاز</div>
+  <div class="grid">
+    <button class="card account active" id="incomeCard" onclick="showAccount('income')"><h2>＋ الإيراد العام</h2><div class="amount positive" id="incomeTotal">0</div><div class="muted">الرصيد الإجمالي الموجب</div></button>
+    <button class="card account" id="expenseCard" onclick="showAccount('expense')"><h2>− الخرج العام</h2><div class="amount negative" id="expenseTotal">0</div><div class="muted">الرصيد الإجمالي السالب</div></button>
+  </div>
+  <section id="homeView">
+    <div class="head"><h2 id="groupsTitle">مجموعات الإيراد العام</h2><button onclick="addGroup()">＋ مجموعة جديدة</button></div>
+    <div id="groupsList"></div>
+  </section>
+  <section id="sectionView" class="card hidden">
+    <div class="row"><div><div class="muted" id="sectionPath"></div><h2 class="detail-title" id="sectionTitle"></h2></div><button class="secondary" onclick="backHome()">رجوع</button></div>
+    <div class="muted">الرصيد الحالي</div><div id="sectionBalance" class="balance">0</div>
+    <div class="toolbar"><button onclick="addEntry()">＋ إضافة حركة</button><button class="secondary" onclick="editSection()">تعديل القسم</button><button class="danger" onclick="deleteSection()">حذف القسم</button></div>
+    <div class="table-wrap"><table><thead><tr><th>له</th><th>عليه</th><th>رصيد</th><th>بيان</th><th>تاريخ</th><th>إجراءات</th></tr></thead><tbody id="entriesBody"></tbody></table></div>
+    <div id="entriesEmpty" class="empty hidden">لا توجد حركات مسجلة في هذا القسم.</div>
+  </section>
+  <div class="card" style="margin-top:16px"><div class="row"><div><strong>النسخ الاحتياطي</strong><div class="muted">حفظ جميع الحسابات والمجموعات والأقسام والحركات أو استعادتها</div></div><div class="small-actions"><button onclick="backupData()">حفظ نسخة</button><label class="secondary" style="display:inline-block;padding:8px 10px;border-radius:10px;font-size:13px">استعادة<input id="restoreFile" type="file" accept=".json,application/json" hidden onchange="restoreData(event)"></label></div></div></div>
+  <div class="footer">تُحفظ البيانات محلياً على هذا الجهاز</div>
 </main>
 <div id="modal" class="modal hidden"><div class="dialog" id="dialog"></div></div>
 <script src="native-bridge.js"></script>
 <script>
-const KEY='general_accounts_data_v1';let data;
-try{data=JSON.parse(localStorage.getItem(KEY))||{sections:[]}}catch(e){data={sections:[]}}
-let currentAccount='income',currentSection=null;
+const KEY='general_accounts_data_v1';
+const makeId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let data,currentAccount='income',currentGroupId=null,currentSectionId=null;
+function freshData(){return {accounts:{income:{groups:[]},expense:{groups:[]}}};}
+function normalize(raw){
+  if(raw&&raw.accounts&&raw.accounts.income&&raw.accounts.expense)return raw;
+  const out=freshData();
+  if(raw&&Array.isArray(raw.sections)){
+    if(raw.sections.length){
+      const oldByAccount={income:[],expense:[]};
+      raw.sections.forEach(s=>oldByAccount[s.account==='expense'?'expense':'income'].push(s));
+      ['income','expense'].forEach(k=>{
+        if(oldByAccount[k].length)out.accounts[k].groups.push({id:makeId(),name:'المجموعة الرئيسية',sections:oldByAccount[k].map(s=>({id:s.id||makeId(),name:s.name||'قسم بدون اسم',openingHave:Number(s.openingHave||0),openingOwe:Number(s.openingOwe||0),entries:(s.transactions||[]).map(t=>({id:t.id||makeId(),have:t.side==='have'?Number(t.amount||0):0,owe:t.side==='owe'?Number(t.amount||0):0,note:t.note||'',date:t.date||''}))}))});
+      });
+    }
+  }
+  return out;
+}
+try{data=normalize(JSON.parse(localStorage.getItem(KEY))||freshData())}catch(e){data=freshData()}
 const money=n=>Number(n||0).toLocaleString('ar-YE',{maximumFractionDigits:2});
-const net=s=>Number(s.openingHave||0)+s.transactions.filter(t=>t.side==='have').reduce((a,t)=>a+Number(t.amount),0)-Number(s.openingOwe||0)-s.transactions.filter(t=>t.side==='owe').reduce((a,t)=>a+Number(t.amount),0);
-const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function groups(){return data.accounts[currentAccount].groups}
+function findGroup(){return groups().find(g=>g.id===currentGroupId)}
+function findSection(){const g=findGroup();return g&&g.sections.find(s=>s.id===currentSectionId)}
+function baseBalance(s){return Number(s.openingHave||0)-Number(s.openingOwe||0)+(s.entries||[]).reduce((n,e)=>n+Number(e.have||0)-Number(e.owe||0),0)}
+function signedBalance(s){return baseBalance(s)*(currentAccount==='income'?1:-1)}
+function accountTotal(k){return data.accounts[k].groups.reduce((sum,g)=>sum+g.sections.reduce((a,s)=>a+baseBalance(s),0),0)*(k==='income'?1:-1)}
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 function render(){
- for(const k of ['income','expense'])document.getElementById(k+'Total').textContent=money(data.sections.filter(s=>s.account===k).reduce((a,s)=>a+net(s),0));
- const list=data.sections.filter(s=>s.account===currentAccount);
- document.getElementById('listTitle').textContent=currentAccount==='income'?'أقسام الإيراد العام':'أقسام الخرج العام';
- document.getElementById('sections').innerHTML=list.length?list.map(s=>'<div class="section"><button class="open" onclick="showSection(\''+s.id+'\')"><div class="row"><strong>'+esc(s.name)+'</strong><span class="pill">فتح الحساب</span></div><div class="balance '+(net(s)>=0?'positive':'negative')+'">'+money(net(s))+'</div><div class="muted">الرصيد: له ناقص عليه · '+s.transactions.length+' عملية</div></button></div>').join(''):'<div class="card empty">لا توجد أقسام بعد. اضغط «إضافة قسم» للبدء.</div>';
+  document.getElementById('incomeTotal').textContent=money(accountTotal('income'));
+  document.getElementById('expenseTotal').textContent=money(-Math.abs(accountTotal('expense')));
+  document.getElementById('incomeCard').classList.toggle('active',currentAccount==='income');
+  document.getElementById('expenseCard').classList.toggle('active',currentAccount==='expense');
+  document.getElementById('groupsTitle').textContent=currentAccount==='income'?'مجموعات الإيراد العام':'مجموعات الخرج العام';
+  const host=document.getElementById('groupsList');
+  if(!groups().length){host.innerHTML='<div class="card empty">لا توجد مجموعات بعد. أنشئ مجموعة للبدء.</div>';return}
+  host.innerHTML=groups().map(g=>'<div class="group card"><div class="group-title"><strong>'+esc(g.name)+'</strong><div class="small-actions"><button class="secondary" onclick="addSection(\\''+g.id+'\\')">＋ قسم</button><button class="secondary" onclick="renameGroup(\\''+g.id+'\\')">تعديل</button><button class="danger" onclick="removeGroup(\\''+g.id+'\\')">حذف</button></div></div><div class="section-list">'+(g.sections.length?g.sections.map(s=>'<button class="section-card" onclick="openSection(\\''+g.id+'\\',\\''+s.id+'\\')"><strong>'+esc(s.name)+'</strong><span class="amount '+(currentAccount==='income'?'positive':'negative')+'">'+money(baseBalance(s)*(currentAccount==='income'?1:-1))+'</span><div class="muted">الرصيد · '+s.entries.length+' حركة</div></button>').join(''):'<div class="empty">لا توجد أقسام في هذه المجموعة.</div>')+'</div></div>').join('');
 }
-function showAccount(k){currentAccount=k;currentSection=null;document.getElementById('detail').classList.add('hidden');render()}
-function modal(h){document.getElementById('dialog').innerHTML=h;document.getElementById('modal').classList.remove('hidden')}
+function showAccount(k){currentAccount=k;backHome();render()}
+function backHome(){document.getElementById('homeView').classList.remove('hidden');document.getElementById('sectionView').classList.add('hidden');currentGroupId=null;currentSectionId=null}
+function modal(html){document.getElementById('dialog').innerHTML=html;document.getElementById('modal').classList.remove('hidden')}
 function closeModal(){document.getElementById('modal').classList.add('hidden')}
-function openSectionForm(){modal('<h2>إضافة قسم جديد</h2><label class="field"><span>اسم القسم</span><input id="secName" placeholder="مثلاً: مبيعات نقدية"></label><div class="muted">الرصيد الافتتاحي يُحسب: له ناقص عليه</div><label class="field"><span>له (رصيد افتتاحي)</span><input id="openHave" type="number" min="0" step=".01" value="0"></label><label class="field"><span>عليه (رصيد افتتاحي)</span><input id="openOwe" type="number" min="0" step=".01" value="0"></label><div class="actions"><button onclick="addSection()">حفظ القسم</button><button class="secondary" onclick="closeModal()">إلغاء</button></div>')}
-function addSection(){const name=document.getElementById('secName').value.trim();if(!name)return alert('اكتب اسم القسم');data.sections.push({id:Date.now().toString(),account:currentAccount,name,openingHave:Number(document.getElementById('openHave').value||0),openingOwe:Number(document.getElementById('openOwe').value||0),transactions:[]});closeModal();save()}
-function showSection(id){const s=data.sections.find(x=>x.id===id);if(!s)return;currentSection=id;const d=document.getElementById('detail');d.classList.remove('hidden');d.innerHTML='<div class="row"><div><div class="muted">'+(s.account==='income'?'الإيراد العام':'الخرج العام')+'</div><h2>'+esc(s.name)+'</h2></div><button class="secondary" onclick="document.getElementById(\'detail\').classList.add(\'hidden\')">إغلاق</button></div><div class="muted">الرصيد الحالي (له ناقص عليه)</div><div class="balance '+(net(s)>=0?'positive':'negative')+'">'+money(net(s))+'</div><div class="row"><button onclick="openTxForm(\'have\')">＋ له</button><button class="danger" onclick="openTxForm(\'owe\')">＋ عليه</button></div><div class="head"><h2>سجل العمليات</h2></div>'+(s.transactions.length?[...s.transactions].reverse().map(t=>'<div class="tx"><div class="row"><strong>'+esc(t.note||'عملية بدون وصف')+'</strong><strong class="'+(t.side==='have'?'positive':'negative')+'">'+(t.side==='have'?'+':'−')+money(t.amount)+'</strong></div><div class="muted">'+esc(t.date)+'</div></div>').join(''):'<div class="empty">لا توجد عمليات مسجلة</div>')}
-function openTxForm(side){modal('<h2>تسجيل عملية '+(side==='have'?'له':'عليه')+'</h2><label class="field"><span>البيان</span><input id="txNote" placeholder="وصف العملية"></label><label class="field"><span>المبلغ</span><input id="txAmount" type="number" min=".01" step=".01" placeholder="0.00"></label><label class="field"><span>التاريخ</span><input id="txDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></label><div class="actions"><button onclick="addTx(\''+side+'\')">حفظ العملية</button><button class="secondary" onclick="closeModal()">إلغاء</button></div>')}
-function addTx(side){const amount=Number(document.getElementById('txAmount').value);if(!(amount>0))return alert('أدخل مبلغاً صحيحاً');const s=data.sections.find(x=>x.id===currentSection);s.transactions.push({id:Date.now().toString(),side,amount,note:document.getElementById('txNote').value.trim(),date:document.getElementById('txDate').value});closeModal();save();showSection(currentSection)}
-
-async function backupData(){
- const payload=JSON.stringify({app:'general-accounts-app',version:1,createdAt:new Date().toISOString(),data},null,2);
- const name='general-accounts-backup-'+new Date().toISOString().slice(0,10)+'.json';
- try{if(window.NativeBackup&&window.NativeBackup.save){await window.NativeBackup.save(payload,name);return;}}catch(err){console.warn(err);}
- const blob=new Blob([payload],{type:'application/json;charset=utf-8'});
- const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
-}
-function restoreData(event){
- const file=event.target.files && event.target.files[0];if(!file)return;
- const reader=new FileReader();
- reader.onload=()=>{try{
-  const parsed=JSON.parse(reader.result);const restored=parsed.data||parsed;
-  if(!restored||!Array.isArray(restored.sections))throw new Error('invalid backup');
-  if(!confirm('سيتم استبدال البيانات الحالية بمحتويات النسخة الاحتياطية. هل تريد المتابعة؟'))return;
-  data=restored;save();document.getElementById('detail').classList.add('hidden');alert('تمت استعادة النسخة بنجاح.');
- }catch(err){alert('الملف غير صالح أو ليس نسخة احتياطية من التطبيق.');}finally{event.target.value='';}};
- reader.readAsText(file);
-}
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-\nrender();\n</script></body></html>
+function addGroup(){modal('<h2>إنشاء مجموعة</h2><label class="field"><span>اسم المجموعة</span><input id="groupName" placeholder="اكتب اسم المجموعة"></label><div class="actions"><button onclick="saveNewGroup()">حفظ</button><button class="secondary" onclick="closeModal()">إلغاء</button></div>');}
+function saveNewGroup(){const n=document.getElementById('groupName').value.trim();if(!n)return alert('اكتب اسم المجموعة');groups().push({id:makeId(),name:n,sections:[]});closeModal();save()}
+function renameGroup(id){const g=groups().find(x=>x.id===id);if(!g)return;modal('<h2>تعديل اسم المجموعة</h2><label class="field"><span>اسم المجموعة</span><input id="groupName" value="'+esc(g.name)+'"></label><div class="actions"><button onclick="saveGroupName(\\''+id+'\\')">حفظ التعديل</button><button class="secondary" onclick="closeModal()">إلغاء</button></div>')}
+function saveGroupName(id){const g=groups().find(x=>x.id===id),n=document.getElementById('groupName').value.trim();if(!n)return alert('اكتب اسم المجموعة');g.name=n;closeModal();save()}
+function removeGroup(id){const g=groups().find(x=>x.id===id);if(!g)return;if(!confirm('حذف المجموعة «'+g.name+'» وجميع الأقسام والحركات الموجودة بداخلها؟'))return;data.accounts[currentAccount].groups=data.accounts[currentAccount].groups.filter(x=>x.id!==id);save()}
+function addSection(groupId){const g=groups().find(x=>x.id===groupId);if(!g)return;modal('<h2>إنشاء قسم جديد</h2><label class="field"><span>اسم القسم</span><input id="sectionName" placeholder="اسم القسم"></label><p class="muted">الرصيد الافتتاحي: له ناقص عليه</p><label class="field"><span>له - رصيد افتتاحي</span><input id="openingHave" type="number" min="0" step=".01" value="0"></label><label class="field"><span>عليه - رصيد افتتاحي</span><input id="openingOwe" type="number" min="0" step=".01" value="0"></label><div class="actions"><button onclick="saveNewSection(\\''+groupId+'\\')">حفظ القسم</button><button class="secondary" onclick="closeModal()">إلغاء</button></div>')}
+function saveNewSection(groupId){const g=groups().find(x=>x.id===groupId),n=document.getElementById('sectionName').value.trim();if(!n)return alert('اكتب اسم القسم');g.sections.push({id:makeId(),name:n,openingHave:Number(document.getElementById('openingHave').value||0),openingOwe:Number(document.getElementById('openingOwe').value||0),entries:[]});closeModal();save()}
+function openSection(gid,sid){currentGroupId=gid;currentSectionId=sid;document.getElementById('homeView').classList.add('hidden');document.getElementById('sectionView').classList.remove('hidden');renderSection()}
+function renderSection(){const g=findGroup(),s=findSection();if(!g||!s)return backHome();document.getElementById('sectionPath').textContent=(currentAccount==='income'?'الإيراد العام':'الخرج العام')+' / '+g.name;document.getElementById('sectionTitle').textContent=s.name;const bal=baseBalance(s)*(currentAccount==='income'?1:-1);const el=document.getElementById('sectionBalance');el.textContent=money(bal);el.className='balance '+(bal<0?'negative':'positive');const body=document.getElementById('entriesBody');let running=Number(s.openingHave||0)-Number(s.openingOwe||0);const rows=s.entries.map((e,i)=>{running+=Number(e.have||0)-Number(e.owe||0);const shown=running*(currentAccount==='income'?1:-1);return '<tr><td class="positive">'+(e.have?money(e.have):'—')+'</td><td class="negative">'+(e.owe?money(e.owe):'—')+'</td><td class="'+(shown<0?'negative':'positive')+'">'+money(shown)+'</td><td>'+esc(e.note||'—')+'</td><td>'+esc(e.date||'—')+'</td><td class="actions-cell"><button class="secondary" onclick="editEntry(\\''+e.id+'\\')">تعديل</button><button class="danger" onclick="deleteEntry(\\''+e.id+'\\')">حذف</button></td></tr>'}).join('');body.innerHTML=rows;document.getElementById('entriesEmpty').classList.toggle('hidden',s.entries.length>0)}
+function editSection(){const s=findSection();if(!s)return;modal('<h2>تعديل القسم</h2><label class="field"><span>اسم القسم</span><input id="sectionName" value="'+esc(s.name)+'"></label><label class="field"><span>له - الرصيد الافتتاحي</span><input id="openingHave" type="number" min="0" step=".01" value="'+Number(s.openingHave||0)+'"></label><label class="field"><span>عليه - الرصيد الافتتاحي</span><input id="openingOwe" type="number" min="0" step=".01" value="'+Number(s.openingOwe||0)+'"></label><div class="actions"><button onclick="saveSectionEdit()">حفظ</button><button class="secondary" onclick="closeModal()">إلغاء</button></div>')}
+function saveSectionEdit(){const s=findSection(),n=document.getElementById('sectionName').value.trim();if(!n)return alert('اكتب اسم القسم');s.name=n;s.openingHave=Number(document.getElementById('openingHave').value||0);s.openingOwe=Number(document.getElementById('openingOwe').value||0);closeModal();save();renderSection()}
+function deleteSection(){const g=findGroup(),s=findSection();if(!s||!confirm('هل تريد حذف القسم «'+s.name+'» وجميع حركاته؟'))return;g.sections=g.sections.filter(x=>x.id!==currentSectionId);backHome();save()}
+function addEntry(){entryForm(null)}
+function editEntry(id){entryForm(id)}
+function entryForm(id){const s=findSection();if(!s)return;const e=id?s.entries.find(x=>x.id===id):{have:'',owe:'',note:'',date:new Date().toISOString().slice(0,10)};if(!e)return;modal('<h2>'+(id?'تعديل حركة':'إضافة حركة')+'</h2><label class="field"><span>له</span><input id="entryHave" type="number" min="0" step=".01" value="'+(e.have||'')+'"></label><label class="field"><span>عليه</span><input id="entryOwe" type="number" min="0" step=".01" value="'+(e.owe||'')+'"></label><label class="field"><span>بيان</span><input id="entryNote" value="'+esc(e.note||'')+'" placeholder="وصف الحركة"></label><label class="field"><span>تاريخ</span><input id="entryDate" type="date" value="'+esc(e.date||'')+'"></label><div class="actions"><button onclick="saveEntry(\\''+(id||'')+'\\')">حفظ</button><button class="secondary" onclick="closeModal()">إلغاء</button></div>')}
+function saveEntry(id){const have=Number(document.getElementById('entryHave').value||0),owe=Number(document.getElementById('entryOwe').value||0);if(have<0||owe<0||(!have&&!owe))return alert('أدخل مبلغاً في حقل له أو عليه على الأقل');const s=findSection();const obj={id:id||makeId(),have,owe,note:document.getElementById('entryNote').value.trim(),date:document.getElementById('entryDate').value};if(id){const i=s.entries.findIndex(x=>x.id===id);s.entries[i]=obj}else s.entries.push(obj);closeModal();save();renderSection()}
+function deleteEntry(id){const s=findSection();if(!confirm('هل تريد حذف هذه الحركة؟'))return;s.entries=s.entries.filter(x=>x.id!==id);save();renderSection()}
+async function backupData(){const payload=JSON.stringify({app:'general-accounts-app',version:2,createdAt:new Date().toISOString(),data},null,2),name='general-accounts-backup-'+new Date().toISOString().slice(0,10)+'.json';try{if(window.NativeBackup&&window.NativeBackup.save){await window.NativeBackup.save(payload,name);return}}catch(e){console.warn(e)}const blob=new Blob([payload],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function restoreData(event){const file=event.target.files&&event.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(reader.result),restored=normalize(parsed.data||parsed);if(!restored.accounts)throw new Error('bad backup');if(!confirm('سيتم استبدال البيانات الحالية بمحتويات النسخة الاحتياطية. هل تريد المتابعة؟'))return;data=restored;localStorage.setItem(KEY,JSON.stringify(data));backHome();render();alert('تمت استعادة النسخة بنجاح.')}catch(e){alert('الملف غير صالح أو ليس نسخة احتياطية من التطبيق.')}finally{event.target.value=''}};reader.readAsText(file)}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script>
+</body>
+</html>
