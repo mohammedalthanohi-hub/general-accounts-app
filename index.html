@@ -19,6 +19,7 @@
 <div class="footer">نسخة أولية · البيانات محفوظة محلياً على هذا الجهاز</div>
 </main>
 <div id="modal" class="modal hidden"><div class="dialog" id="dialog"></div></div>
+<script src="native-bridge.js"></script>
 <script>
 const KEY='general_accounts_data_v1';let data;
 try{data=JSON.parse(localStorage.getItem(KEY))||{sections:[]}}catch(e){data={sections:[]}}
@@ -45,15 +46,7 @@ function addTx(side){const amount=Number(document.getElementById('txAmount').val
 async function backupData(){
  const payload=JSON.stringify({app:'general-accounts-app',version:1,createdAt:new Date().toISOString(),data},null,2);
  const name='general-accounts-backup-'+new Date().toISOString().slice(0,10)+'.json';
- try{
-  const fs=window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
-  const share=window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
-  if(fs && fs.writeFile){
-   const saved=await fs.writeFile({path:name,data:btoa(unescape(encodeURIComponent(payload))),directory:'DOCUMENTS',recursive:true});
-   if(share && share.share){await share.share({title:'نسخة الحسابات العامة',url:saved.uri,dialogTitle:'حفظ النسخة الاحتياطية'});return;}
-   alert('تم حفظ النسخة في مجلد Documents.');return;
-  }
- }catch(err){console.warn(err);}
+ try{if(window.NativeBackup&&window.NativeBackup.save){await window.NativeBackup.save(payload,name);return;}}catch(err){console.warn(err);}
  const blob=new Blob([payload],{type:'application/json;charset=utf-8'});
  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
 }
