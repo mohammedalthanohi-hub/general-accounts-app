@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "mkdir -p www && cp index.html manifest.webmanifest sw.js www/"
+    "build": "mkdir -p www && npx esbuild native-bridge.js --bundle --format=iife --outfile=www/native-bridge.js && cp index.html manifest.webmanifest sw.js www/"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
@@ -12,6 +12,7 @@
     "@capacitor/share": "^7.0.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.4.3"
+    "@capacitor/cli": "^7.4.3",
+    "esbuild": "^0.25.0"
   }
 }
