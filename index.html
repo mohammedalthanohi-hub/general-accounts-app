@@ -22,7 +22,7 @@ button:disabled{opacity:.5}.secondary{background:var(--green2);color:var(--green
 .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:white}table{width:100%;border-collapse:collapse;min-width:690px}th,td{padding:11px 9px;text-align:center;border-bottom:1px solid #edf1ef;white-space:nowrap}th{background:#edf4f0;color:#38554a;font-size:13px}td{font-size:14px}tr:last-child td{border-bottom:0}.actions-cell button{padding:6px 8px;font-size:12px;margin:2px}
 .modal{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;padding:10px;z-index:10}.dialog{background:white;border-radius:18px;padding:18px;width:min(100%,520px);max-height:90vh;overflow:auto}.dialog h2{margin:0 0 12px;font-size:19px}.field{display:block;margin:12px 0}.field span{display:block;font-size:13px;color:#53645f;margin-bottom:6px}input{width:100%;padding:12px;border:1px solid #ccd8d2;border-radius:10px;font:inherit;background:white}.actions{display:flex;gap:8px;margin-top:16px}.actions button{flex:1}.footer{text-align:center;color:#89958f;font-size:12px;padding:20px}
 @media(max-width:480px){.grid{grid-template-columns:1fr}.wrap{padding:12px}.top{padding:19px 14px}.head{align-items:flex-start}.head button{font-size:13px;padding:9px}}
-</style>
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:14px 0}.stat{background:#f7faf8;border:1px solid var(--line);border-radius:12px;padding:12px}.stat strong{display:block;font-size:19px;margin-top:5px}.report-table{max-height:55vh;overflow:auto}.report-table table{min-width:600px}@media(max-width:620px){.stats{grid-template-columns:repeat(2,1fr)}}</style>
 </head>
 <body>
 <header class="top"><div class="wrap"><h1>الحسابات العامة</h1><p>دفتر الإيراد العام ودفتر الخرج العام</p></div></header>
@@ -31,6 +31,16 @@ button:disabled{opacity:.5}.secondary{background:var(--green2);color:var(--green
     <button class="card account active" id="incomeCard" onclick="showAccount('income')"><h2>＋ الإيراد العام</h2><div class="amount positive" id="incomeTotal">0</div><div class="muted">الرصيد الإجمالي الموجب</div></button>
     <button class="card account" id="expenseCard" onclick="showAccount('expense')"><h2>− الخرج العام</h2><div class="amount negative" id="expenseTotal">0</div><div class="muted">الرصيد الإجمالي السالب</div></button>
   </div>
+
+  <section class="card" style="margin-top:14px">
+    <div class="row"><div><strong>المؤشرات المحاسبية</strong><div class="muted">ملخص أرصدة وحركة الدفاتر</div></div><button class="secondary" onclick="openReports()">التقارير والكشوفات</button></div>
+    <div class="stats">
+      <div class="stat"><span class="muted">إجمالي الإيرادات (له)</span><strong class="positive" id="statIncome">0</strong></div>
+      <div class="stat"><span class="muted">إجمالي الخرج (عليه)</span><strong class="negative" id="statExpense">0</strong></div>
+      <div class="stat"><span class="muted">صافي الحركة</span><strong id="statNet">0</strong></div>
+      <div class="stat"><span class="muted">عدد الحركات</span><strong id="statCount">0</strong></div>
+    </div>
+  </section>
   <section id="homeView">
     <div class="head"><h2 id="groupsTitle">مجموعات الإيراد العام</h2><button onclick="addGroup()">＋ مجموعة جديدة</button></div>
     <div id="groupsList"></div>
@@ -77,6 +87,15 @@ function signedBalance(s){const n=Math.abs(baseBalance(s));return currentAccount
 function accountTotal(k){const n=data.accounts[k].groups.reduce((sum,g)=>sum+g.sections.reduce((a,s)=>a+Math.abs(baseBalance(s)),0),0);return k==='income'?n:-n}
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 function render(){
+  const allSections=['income','expense'].flatMap(k=>data.accounts[k].groups.flatMap(g=>g.sections.map(s=>({k,g,s}))));
+  const sumHave=allSections.reduce((n,x)=>n+x.s.entries.reduce((a,e)=>a+Number(e.have||0),0),0);
+  const sumOwe=allSections.reduce((n,x)=>n+x.s.entries.reduce((a,e)=>a+Number(e.owe||0),0),0);
+  const moveCount=allSections.reduce((n,x)=>n+x.s.entries.length,0);
+  document.getElementById('statIncome').textContent=money(sumHave);
+  document.getElementById('statExpense').textContent=money(sumOwe);
+  document.getElementById('statNet').textContent=money(sumHave-sumOwe);
+  document.getElementById('statNet').className=sumHave-sumOwe<0?'negative':'positive';
+  document.getElementById('statCount').textContent=money(moveCount);
   document.getElementById('incomeTotal').textContent=money(accountTotal('income'));
   document.getElementById('expenseTotal').textContent=money(-Math.abs(accountTotal('expense')));
   document.getElementById('incomeCard').classList.toggle('active',currentAccount==='income');
@@ -109,6 +128,40 @@ function saveEntry(id){const have=Number(document.getElementById('entryHave').va
 function deleteEntry(id){const s=findSection();if(!confirm('هل تريد حذف هذه الحركة؟'))return;s.entries=s.entries.filter(x=>x.id!==id);save();renderSection()}
 async function backupData(){const payload=JSON.stringify({app:'general-accounts-app',version:2,createdAt:new Date().toISOString(),data},null,2),name='general-accounts-backup-'+new Date().toISOString().slice(0,10)+'.json';try{if(window.NativeBackup&&window.NativeBackup.save){await window.NativeBackup.save(payload,name);return}}catch(e){console.warn(e)}const blob=new Blob([payload],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function restoreData(event){const file=event.target.files&&event.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(reader.result),restored=normalize(parsed.data||parsed);if(!restored.accounts)throw new Error('bad backup');if(!confirm('سيتم استبدال البيانات الحالية بمحتويات النسخة الاحتياطية. هل تريد المتابعة؟'))return;data=restored;localStorage.setItem(KEY,JSON.stringify(data));backHome();render();alert('تمت استعادة النسخة بنجاح.')}catch(e){alert('الملف غير صالح أو ليس نسخة احتياطية من التطبيق.')}finally{event.target.value=''}};reader.readAsText(file)}
+
+function collectReport(from='',to='',account='all'){
+  const rows=[];
+  ['income','expense'].filter(k=>account==='all'||account===k).forEach(k=>{
+    data.accounts[k].groups.forEach(g=>g.sections.forEach(s=>{
+      let running=Number(s.openingHave||0)-Number(s.openingOwe||0);
+      (s.entries||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(e=>{
+        running+=Number(e.have||0)-Number(e.owe||0);
+        if((!from||e.date>=from)&&(!to||e.date<=to))rows.push({account:k==='income'?'إيراد عام':'خرج عام',group:g.name,section:s.name,date:e.date||'',have:Number(e.have||0),owe:Number(e.owe||0),balance:(k==='income'?1:-1)*Math.abs(running),note:e.note||''});
+      });
+    }));
+  });
+  return rows.sort((a,b)=>a.date.localeCompare(b.date));
+}
+function openReports(){
+  modal('<h2>التقارير والكشوفات</h2><label class="field"><span>من تاريخ</span><input id="reportFrom" type="date"></label><label class="field"><span>إلى تاريخ</span><input id="reportTo" type="date"></label><label class="field"><span>الدفتر</span><select id="reportAccount" style="width:100%;padding:12px;border:1px solid #ccd8d2;border-radius:10px;font:inherit"><option value="all">الكل</option><option value="income">الإيراد العام</option><option value="expense">الخرج العام</option></select></label><div class="actions"><button onclick="showReport()">عرض التقرير</button><button class="secondary" onclick="closeModal()">إغلاق</button></div><div id="reportResult"></div>');
+}
+function showReport(){
+  const from=document.getElementById('reportFrom').value,to=document.getElementById('reportTo').value,account=document.getElementById('reportAccount').value;
+  if(from&&to&&from>to)return alert('تاريخ البداية يجب أن يسبق تاريخ النهاية');
+  const rows=collectReport(from,to,account);
+  const totalHave=rows.reduce((n,r)=>n+r.have,0),totalOwe=rows.reduce((n,r)=>n+r.owe,0);
+  window.currentReportRows=rows;
+  document.getElementById('reportResult').innerHTML='<div class="stats"><div class="stat"><span class="muted">له</span><strong class="positive">'+money(totalHave)+'</strong></div><div class="stat"><span class="muted">عليه</span><strong class="negative">'+money(totalOwe)+'</strong></div><div class="stat"><span class="muted">الصافي</span><strong>'+money(totalHave-totalOwe)+'</strong></div><div class="stat"><span class="muted">الحركات</span><strong>'+money(rows.length)+'</strong></div></div><div class="toolbar"><button onclick="exportReport()">تصدير Excel-compatible CSV</button></div><div class="report-table table-wrap"><table><thead><tr><th>الدفتر</th><th>المجموعة</th><th>القسم</th><th>التاريخ</th><th>له</th><th>عليه</th><th>الرصيد</th><th>البيان</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.account)+'</td><td>'+esc(r.group)+'</td><td>'+esc(r.section)+'</td><td>'+esc(r.date)+'</td><td>'+money(r.have)+'</td><td>'+money(r.owe)+'</td><td>'+money(r.balance)+'</td><td>'+esc(r.note)+'</td></tr>').join('')+'</tbody></table></div>';
+}
+function exportReport(){
+  const rows=window.currentReportRows||[];if(!rows.length)return alert('لا توجد بيانات لتصديرها');
+  const headers=['الدفتر','المجموعة','القسم','التاريخ','له','عليه','الرصيد','البيان'];
+  const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv='\\uFEFF'+[headers,...rows.map(r=>[r.account,r.group,r.section,r.date,r.have,r.owe,r.balance,r.note])].map(r=>r.map(cell).join(',')).join('\\r\\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='تقرير-الحسابات-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 render();
 </script>
