@@ -83,8 +83,8 @@ function groups(){return data.accounts[currentAccount].groups}
 function findGroup(){return groups().find(g=>g.id===currentGroupId)}
 function findSection(){const g=findGroup();return g&&g.sections.find(s=>s.id===currentSectionId)}
 function baseBalance(s){return Number(s.openingHave||0)-Number(s.openingOwe||0)+(s.entries||[]).reduce((n,e)=>n+Number(e.have||0)-Number(e.owe||0),0)}
-function signedBalance(s){const n=Math.abs(baseBalance(s));return currentAccount==='income'?n:-n}
-function accountTotal(k){const n=data.accounts[k].groups.reduce((sum,g)=>sum+g.sections.reduce((a,s)=>a+Math.abs(baseBalance(s)),0),0);return k==='income'?n:-n}
+function signedBalance(s){return baseBalance(s)}
+function accountTotal(k){return data.accounts[k].groups.reduce((sum,g)=>sum+g.sections.reduce((a,s)=>a+baseBalance(s),0),0)}
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 function render(){
   const allSections=['income','expense'].flatMap(k=>data.accounts[k].groups.flatMap(g=>g.sections.map(s=>({k,g,s}))));
@@ -126,7 +126,7 @@ function editEntry(id){entryForm(id)}
 function entryForm(id){const s=findSection();if(!s)return;const e=id?s.entries.find(x=>x.id===id):{have:'',owe:'',note:'',date:new Date().toISOString().slice(0,10)};if(!e)return;modal('<h2>'+(id?'تعديل حركة':'إضافة حركة')+'</h2><label class="field"><span>دخل</span><input id="entryHave" type="number" min="0" step=".01" value="'+(e.have||'')+'"></label><label class="field"><span>خرج</span><input id="entryOwe" type="number" min="0" step=".01" value="'+(e.owe||'')+'"></label><label class="field"><span>بيان</span><input id="entryNote" value="'+esc(e.note||'')+'" placeholder="وصف الحركة"></label><label class="field"><span>تاريخ</span><input id="entryDate" type="date" value="'+esc(e.date||'')+'"></label><div class="actions"><button onclick="saveEntry(\''+(id||'')+'\')">حفظ</button><button class="secondary" onclick="closeModal()">إلغاء</button></div>')}
 function saveEntry(id){const have=Number(document.getElementById('entryHave').value||0),owe=Number(document.getElementById('entryOwe').value||0);if(have<0||owe<0||(!have&&!owe))return alert('أدخل مبلغاً في حقل له أو عليه على الأقل');const s=findSection();const obj={id:id||makeId(),have,owe,note:document.getElementById('entryNote').value.trim(),date:document.getElementById('entryDate').value};if(id){const i=s.entries.findIndex(x=>x.id===id);s.entries[i]=obj}else s.entries.push(obj);closeModal();save();renderSection()}
 function deleteEntry(id){const s=findSection();if(!confirm('هل تريد حذف هذه الحركة؟'))return;s.entries=s.entries.filter(x=>x.id!==id);save();renderSection()}
-async function backupData(){const payload=JSON.stringify({app:'general-accounts-app',version:3,createdAt:new Date().toISOString(),data},null,2),name='نسخة-احتياطية-الحسابات-'+new Date().toISOString().slice(0,10)+'.json';try{if(window.NativeBackup&&window.NativeBackup.save){await window.NativeBackup.save(payload,name);alert('تم تجهيز ملف النسخة الاحتياطية. اختر حفظ في الملفات من قائمة المشاركة.');return}}catch(e){console.error('Native backup failed',e);alert('تعذر الحفظ المباشر. سنحاول تنزيل الملف بالطريقة البديلة.')}downloadBlob(payload,name,'application/json;charset=utf-8')}
+async async function backupData(){const payload=JSON.stringify({app:'general-accounts-app',version:3,createdAt:new Date().toISOString(),data},null,2),name='نسخة-احتياطية-الحسابات-'+new Date().toISOString().slice(0,10)+'.json';try{if(window.NativeBackup&&window.NativeBackup.save){await window.NativeBackup.save(payload,name);alert('تم تجهيز ملف النسخة الاحتياطية. اختر حفظ في الملفات من قائمة المشاركة.');return}}catch(e){console.error('Native backup failed',e);alert('تعذر الحفظ المباشر. سنحاول تنزيل الملف بالطريقة البديلة.')}downloadBlob(payload,name,'application/json;charset=utf-8')}
 function restoreData(event){const file=event.target.files&&event.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(reader.result),restored=normalize(parsed.data||parsed);if(!restored.accounts)throw new Error('bad backup');if(!confirm('سيتم استبدال البيانات الحالية بمحتويات النسخة الاحتياطية. هل تريد المتابعة؟'))return;data=restored;localStorage.setItem(KEY,JSON.stringify(data));backHome();render();alert('تمت استعادة النسخة بنجاح.')}catch(e){alert('الملف غير صالح أو ليس نسخة احتياطية من التطبيق.')}finally{event.target.value=''}};reader.readAsText(file)}
 
 function collectReport(from='',to='',account='all'){
@@ -153,13 +153,19 @@ function showReport(){
   window.currentReportRows=rows;
   document.getElementById('reportResult').innerHTML='<div class="stats"><div class="stat"><span class="muted">له</span><strong class="positive">'+money(totalHave)+'</strong></div><div class="stat"><span class="muted">عليه</span><strong class="negative">'+money(totalOwe)+'</strong></div><div class="stat"><span class="muted">الصافي</span><strong>'+money(totalHave-totalOwe)+'</strong></div><div class="stat"><span class="muted">الحركات</span><strong>'+money(rows.length)+'</strong></div></div><div class="toolbar"><button onclick="exportReport()">تصدير إلى Excel</button></div><div class="report-table table-wrap"><table><thead><tr><th>الدفتر</th><th>المجموعة</th><th>القسم</th><th>التاريخ</th><th>دخل</th><th>خرج</th><th>الرصيد</th><th>البيان</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.account)+'</td><td>'+esc(r.group)+'</td><td>'+esc(r.section)+'</td><td>'+esc(r.date)+'</td><td>'+money(r.have)+'</td><td>'+money(r.owe)+'</td><td>'+money(r.balance)+'</td><td>'+esc(r.note)+'</td></tr>').join('')+'</tbody></table></div>';
 }
-function exportReport(){
+async function exportReport(){
   const rows=window.currentReportRows||[];if(!rows.length)return alert('لا توجد بيانات لتصديرها');
-  const headers=['الدفتر','المجموعة','القسم','التاريخ','له','عليه','الرصيد','البيان'];
+  const headers=['الدفتر','المجموعة','القسم','التاريخ','دخل','خرج','الرصيد','البيان'];
   const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const csv='\uFEFF'+[headers,...rows.map(r=>[r.account,r.group,r.section,r.date,r.have,r.owe,r.balance,r.note])].map(r=>r.map(cell).join(',')).join('\r\n');
-  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download='تقرير-الحسابات-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  const csv='\\uFEFF'+[headers,...rows.map(r=>[r.account,r.group,r.section,r.date,r.have,r.owe,r.balance,r.note])].map(r=>r.map(cell).join(',')).join('\\r\\n');
+  const name='تقرير-الحسابات-'+new Date().toISOString().slice(0,10)+'.csv';
+  try{if(window.NativeBackup&&window.NativeBackup.save){await window.NativeBackup.save(csv,name,'text/csv;charset=utf-8');alert('تم تجهيز ملف التقرير. اختر حفظ في الملفات من قائمة المشاركة.');return}}catch(e){console.error('Native export failed',e)}
+  downloadBlob(csv,name,'text/csv;charset=utf-8');
+}
+function downloadBlob(content,name,type){
+  const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.style.display='none';a.href=url;a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},3000);
 }
 
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
