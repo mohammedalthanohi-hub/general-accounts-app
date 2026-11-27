@@ -159,7 +159,7 @@ async function exportReport(){
   const rows=window.currentReportRows||[];if(!rows.length)return alert('لا توجد بيانات لتصديرها');
   const headers=['الدفتر','المجموعة','القسم','التاريخ','دخل','خرج','الرصيد','البيان'];
   const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const csv='\\uFEFF'+[headers,...rows.map(r=>[r.account,r.group,r.section,r.date,r.have,r.owe,r.balance,r.note])].map(r=>r.map(cell).join(',')).join('\\r\\n');
+  const csv='\uFEFF'+[headers,...rows.map(r=>[r.account,r.group,r.section,r.date,r.have,r.owe,r.balance,r.note])].map(r=>r.map(cell).join(',')).join('\r\n');
   const name='تقرير-الحسابات-'+new Date().toISOString().slice(0,10)+'.csv';
   try{if(window.NativeBackup&&window.NativeBackup.save){await window.NativeBackup.save(csv,name,'text/csv;charset=utf-8');alert('تم تجهيز ملف التقرير. اختر حفظ في الملفات من قائمة المشاركة.');return}}catch(e){console.error('Native export failed',e)}
   downloadBlob(csv,name,'text/csv;charset=utf-8');
