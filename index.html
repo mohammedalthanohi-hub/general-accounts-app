@@ -42,7 +42,7 @@ button:disabled{opacity:.5}.secondary{background:var(--green2);color:var(--green
     </div>
   </section>
   <section id="homeView">
-    <div class="head"><h2 id="groupsTitle">حسابات عامة</h2><button onclick="addGroup()">＋ مجموعة جديدة</button></div>
+    <div class="head"><h2 id="groupsTitle">حسابات عامة</h2><div class="small-actions"><button class="secondary" onclick="openDailyClosings()">الإغلاق اليومي</button><button onclick="addGroup()">＋ مجموعة جديدة</button></div></div>
     <div id="groupsList"></div>
   </section>
   <section id="sectionView" class="card hidden">
@@ -60,6 +60,7 @@ button:disabled{opacity:.5}.secondary{background:var(--green2);color:var(--green
 <script>
 const KEY='general_accounts_data_v1';
 const makeId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function ensureDailyClosings(){if(!Array.isArray(data.dailyClosings))data.dailyClosings=[];}
 let data,currentAccount='income',currentGroupId=null,currentSectionId=null;
 function freshData(){return {accounts:{income:{groups:[]},expense:{groups:[]}}};}
 function normalize(raw){
@@ -77,6 +78,7 @@ function normalize(raw){
   return out;
 }
 try{data=normalize(JSON.parse(localStorage.getItem(KEY))||freshData())}catch(e){data=freshData()}
+ensureDailyClosings();
 const money=n=>Number(n||0).toLocaleString('ar-YE',{maximumFractionDigits:2});
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function groups(){return data.accounts[currentAccount].groups}
@@ -124,10 +126,66 @@ function editSection(){const s=findSection();if(!s)return;modal('<h2>تعديل 
 function saveSectionEdit(){const s=findSection(),n=document.getElementById('sectionName').value.trim();if(!n)return alert('اكتب اسم القسم');s.name=n;s.openingHave=Number(document.getElementById('openingHave').value||0);s.openingOwe=Number(document.getElementById('openingOwe').value||0);closeModal();save();renderSection()}
 function deleteSection(){const g=findGroup(),s=findSection();if(!s||!confirm('هل تريد حذف القسم «'+s.name+'» وجميع حركاته؟'))return;g.sections=g.sections.filter(x=>x.id!==currentSectionId);backHome();save()}
 function addEntry(){entryForm(null)}
-function editEntry(id){entryForm(id)}
+function editEntry(id){const s=findSection(),e=s?.entries.find(x=>x.id===id);if(e&&isLockedDate(currentAccount,e.date))return alert('هذه الحركة ضمن فترة مغلقة. أعد فتح الإغلاق اليومي أولاً.');entryForm(id)}
 function entryForm(id){const s=findSection();if(!s)return;const e=id?s.entries.find(x=>x.id===id):{have:'',owe:'',note:'',date:new Date().toISOString().slice(0,10)};if(!e)return;modal('<h2>'+(id?'تعديل حركة':'إضافة حركة')+'</h2><label class="field"><span>دخل</span><input id="entryHave" type="number" min="0" step=".01" value="'+(e.have||'')+'"></label><label class="field"><span>خرج</span><input id="entryOwe" type="number" min="0" step=".01" value="'+(e.owe||'')+'"></label><label class="field"><span>بيان</span><input id="entryNote" value="'+esc(e.note||'')+'" placeholder="وصف الحركة"></label><label class="field"><span>تاريخ</span><input id="entryDate" type="date" value="'+esc(e.date||'')+'"></label><div class="actions"><button onclick="saveEntry(\''+(id||'')+'\')">حفظ</button><button class="secondary" onclick="closeModal()">إلغاء</button></div>')}
-function saveEntry(id){const have=Number(document.getElementById('entryHave').value||0),owe=Number(document.getElementById('entryOwe').value||0);if(have<0||owe<0||(!have&&!owe))return alert('أدخل مبلغاً في حقل له أو عليه على الأقل');const s=findSection();const obj={id:id||makeId(),have,owe,note:document.getElementById('entryNote').value.trim(),date:document.getElementById('entryDate').value};if(id){const i=s.entries.findIndex(x=>x.id===id);s.entries[i]=obj}else s.entries.push(obj);closeModal();save();renderSection()}
-function deleteEntry(id){const s=findSection();if(!confirm('هل تريد حذف هذه الحركة؟'))return;s.entries=s.entries.filter(x=>x.id!==id);save();renderSection()}
+function saveEntry(id){const targetDate=document.getElementById('entryDate').value;if(isLockedDate(currentAccount,targetDate))return alert('هذا التاريخ ضمن فترة مغلقة. أعد فتح الإغلاق اليومي أولاً.');const have=Number(document.getElementById('entryHave').value||0),owe=Number(document.getElementById('entryOwe').value||0);if(have<0||owe<0||(!have&&!owe))return alert('أدخل مبلغاً في حقل له أو عليه على الأقل');const s=findSection();const obj={id:id||makeId(),have,owe,note:document.getElementById('entryNote').value.trim(),date:document.getElementById('entryDate').value};if(id){const i=s.entries.findIndex(x=>x.id===id);s.entries[i]=obj}else s.entries.push(obj);closeModal();save();renderSection()}
+function deleteEntry(id){const s=findSection(),target=s?.entries.find(x=>x.id===id);if(target&&isLockedDate(currentAccount,target.date))return alert('هذه الحركة ضمن فترة مغلقة. أعد فتح الإغلاق اليومي أولاً.');if(!confirm('هل تريد حذف هذه الحركة؟'))return;s.entries=s.entries.filter(x=>x.id!==id);save();renderSection()}
+
+function accountDayTotals(account,date){
+  let opening=0,income=0,expense=0;
+  data.accounts[account].groups.forEach(g=>g.sections.forEach(s=>{
+    opening+=Number(s.openingHave||0)-Number(s.openingOwe||0);
+    (s.entries||[]).forEach(e=>{
+      if(!e.date)return;
+      if(e.date<date)opening+=Number(e.have||0)-Number(e.owe||0);
+      else if(e.date===date){income+=Number(e.have||0);expense+=Number(e.owe||0);}
+    });
+  }));
+  return {opening,income,expense,book:opening+income-expense};
+}
+function dailyClosure(account,date){return data.dailyClosings.find(x=>x.account===account&&x.date===date)}
+function latestClosedDate(account){return data.dailyClosings.filter(x=>x.account===account).map(x=>x.date).sort().slice(-1)[0]||''}
+function isLockedDate(account,date){const last=latestClosedDate(account);return !!(last&&date<=last)}
+function openDailyClosings(){
+  const today=new Date().toISOString().slice(0,10);
+  const rows=data.dailyClosings.filter(x=>x.account===currentAccount).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  modal('<h2>الإغلاق اليومي — '+(currentAccount==='income'?'حسابات عامة':'موردين')+'</h2>'+
+    '<label class="field"><span>تاريخ الإغلاق</span><input id="closeDate" type="date" value="'+today+'"></label>'+
+    '<div id="dailyClosePreview" class="card" style="background:#f7faf8;margin:10px 0">اختر التاريخ لعرض ملخص اليوم.</div>'+
+    '<label class="field"><span>النقد الموجود فعلياً عند الإغلاق</span><input id="actualCash" type="number" min="0" step=".01" placeholder="أدخل المبلغ الفعلي"></label>'+
+    '<div class="actions"><button onclick="saveDailyClosure()">اعتماد الإغلاق</button><button class="secondary" onclick="closeModal()">إغلاق</button></div>'+
+    '<h3 style="margin:18px 0 8px">سجل الإغلاقات السابقة</h3>'+
+    (rows.length?'<div class="table-wrap"><table style="min-width:540px"><thead><tr><th>التاريخ</th><th>الرصيد الدفتري</th><th>النقد الفعلي</th><th>الفرق</th><th>إجراء</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+money(x.book)+'</td><td>'+money(x.actual)+'</td><td class="'+(x.variance<0?'negative':'positive')+'">'+money(x.variance)+'</td><td><button class="danger" onclick="reopenDailyClosure(\''+x.date+'\')">إعادة فتح</button></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">لا توجد إغلاقات مسجلة حتى الآن.</div>'));
+  document.getElementById('closeDate').addEventListener('change',refreshDailyClosePreview);
+  refreshDailyClosePreview();
+}
+function refreshDailyClosePreview(){
+  const date=document.getElementById('closeDate')?.value;if(!date)return;
+  const t=accountDayTotals(currentAccount,date),old=dailyClosure(currentAccount,date);
+  const box=document.getElementById('dailyClosePreview');
+  box.innerHTML='<div class="row"><span>الرصيد الافتتاحي</span><strong>'+money(t.opening)+'</strong></div>'+
+    '<div class="row"><span>إجمالي الدخل</span><strong class="positive">'+money(t.income)+'</strong></div>'+
+    '<div class="row"><span>إجمالي الخرج</span><strong class="negative">'+money(t.expense)+'</strong></div>'+
+    '<div class="row"><span>الرصيد الدفتري الختامي</span><strong>'+money(t.book)+'</strong></div>'+
+    (old?'<p class="muted">هذا اليوم مغلق سابقاً. إعادة الاعتماد ستحدّث بيانات الإغلاق.</p>':'');
+  const actual=document.getElementById('actualCash');if(actual&&old)actual.value=old.actual;
+}
+function saveDailyClosure(){
+  const date=document.getElementById('closeDate').value,actual=Number(document.getElementById('actualCash').value);
+  if(!date)return alert('حدد تاريخ الإغلاق');
+  if(document.getElementById('actualCash').value===''||actual<0)return alert('أدخل النقد الموجود فعلياً');
+  const last=latestClosedDate(currentAccount),existing=dailyClosure(currentAccount,date);
+  if(last&&date<last&&!existing)return alert('يجب إغلاق الأيام بالتسلسل. أعد فتح آخر إغلاق أولاً.');
+  const t=accountDayTotals(currentAccount,date),record={account:currentAccount,date,opening:t.opening,income:t.income,expense:t.expense,book:t.book,actual,variance:actual-t.book,closedAt:new Date().toISOString()};
+  if(existing)Object.assign(existing,record);else data.dailyClosings.push(record);
+  save();openDailyClosings();alert('تم اعتماد الإغلاق اليومي وحفظ الفرق.');
+}
+function reopenDailyClosure(date){
+  if(!confirm('إعادة فتح يوم '+date+'؟ سيُسمح بتعديل حركات هذا اليوم والأيام اللاحقة.'))return;
+  data.dailyClosings=data.dailyClosings.filter(x=>!(x.account===currentAccount&&x.date>=date));
+  save();openDailyClosings();
+}
+
 async function backupData(){const payload=JSON.stringify({app:'general-accounts-app',version:3,createdAt:new Date().toISOString(),data},null,2),name='نسخة-احتياطية-الحسابات-'+new Date().toISOString().slice(0,10)+'.json';try{if(window.NativeBackup&&window.NativeBackup.save){await window.NativeBackup.save(payload,name);alert('تم تجهيز ملف النسخة الاحتياطية. اختر حفظ في الملفات من قائمة المشاركة.');return}}catch(e){console.error('Native backup failed',e);alert('تعذر الحفظ المباشر. سنحاول تنزيل الملف بالطريقة البديلة.')}downloadBlob(payload,name,'application/json;charset=utf-8')}
 function restoreData(event){const file=event.target.files&&event.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(reader.result),restored=normalize(parsed.data||parsed);if(!restored.accounts)throw new Error('bad backup');if(!confirm('سيتم استبدال البيانات الحالية بمحتويات النسخة الاحتياطية. هل تريد المتابعة؟'))return;data=restored;localStorage.setItem(KEY,JSON.stringify(data));backHome();render();alert('تمت استعادة النسخة بنجاح.')}catch(e){alert('الملف غير صالح أو ليس نسخة احتياطية من التطبيق.')}finally{event.target.value=''}};reader.readAsText(file)}
 
