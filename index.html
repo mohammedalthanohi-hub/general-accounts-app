@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b35"><title>الحسابات العامة</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#182b28;font-family:system-ui,Tahoma,Arial,sans-serif}.top{background:#123b35;color:#fff;padding:24px 18px;border-radius:0 0 22px 22px}.top h1{margin:0 0 5px}.top p{margin:0;color:#d5e4df}.wrap{max-width:760px;margin:auto;padding:16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:white;border:1px solid #e1e9e5;border-radius:16px;padding:16px;box-shadow:0 3px 12px #123b350c}.account{text-align:right;color:inherit;cursor:pointer}.account h2{margin:0 0 8px;font-size:18px}.amount{font-size:23px;font-weight:800}.positive{color:#14734e}.negative{color:#b34232}.muted{font-size:13px;color:#71817b}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:20px 2px 12px}.head h2{font-size:19px;margin:0}button{font:inherit;border:0;border-radius:10px;padding:11px 14px;background:#176b58;color:white;cursor:pointer}.secondary{background:#e7f0ec;color:#145344}.danger{background:#fff0ed;color:#a43a2b}.open{width:100%;text-align:right;background:white;color:#182b28;border:1px solid #e1e9e5;padding:15px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.pill{font-size:12px;padding:4px 9px;border-radius:20px;background:#e7f0ec;color:#176b58}.section{margin-bottom:10px}.hidden{display:none!important}.balance{font-size:26px;font-weight:800;margin:7px 0 14px}.empty{text-align:center;color:#7b8984;padding:22px}.tx{padding:12px 0;border-bottom:1px solid #edf1ef}.modal{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;padding:12px}.dialog{background:white;border-radius:18px;padding:18px;width:min(100%,540px);max-height:90vh;overflow:auto}.dialog h2{margin:0 0 14px}.field{display:block;margin:12px 0}.field span{display:block;font-size:13px;color:#53645f;margin-bottom:6px}input{width:100%;padding:12px;border:1px solid #ccd8d2;border-radius:10px;font:inherit}.actions{display:flex;gap:8px;margin-top:16px}.actions button{flex:1}.footer{text-align:center;color:#89958f;font-size:12px;padding:22px}@media(max-width:430px){.grid{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header class="top"><div class="wrap"><h1>الحسابات العامة</h1><p>إدارة الإيراد العام والخرج العام والأقسام التابعة لهما</p></div></header>
+<main class="wrap">
+<div class="grid">
+<button class="card account" onclick="showAccount('income')"><h2>الإيراد العام</h2><div class="amount positive" id="incomeTotal">0</div><div class="muted">إجمالي الرصيد</div></button>
+<button class="card account" onclick="showAccount('expense')"><h2>الخرج العام</h2><div class="amount negative" id="expenseTotal">0</div><div class="muted">إجمالي الرصيد</div></button>
+</div>
+<div class="head"><h2 id="listTitle">أقسام الحسابات</h2><button onclick="openSectionForm()">＋ إضافة قسم</button></div>
+<div id="sections"></div><div id="detail" class="card hidden"></div>
+<div class="footer">نسخة أولية · البيانات محفوظة محلياً على هذا الجهاز</div>
+</main>
+<div id="modal" class="modal hidden"><div class="dialog" id="dialog"></div></div>
+<script>
+const KEY='general_accounts_data_v1';let data;
+try{data=JSON.parse(localStorage.getItem(KEY))||{sections:[]}}catch(e){data={sections:[]}}
+let currentAccount='income',currentSection=null;
+const money=n=>Number(n||0).toLocaleString('ar-YE',{maximumFractionDigits:2});
+const net=s=>Number(s.openingHave||0)+s.transactions.filter(t=>t.side==='have').reduce((a,t)=>a+Number(t.amount),0)-Number(s.openingOwe||0)-s.transactions.filter(t=>t.side==='owe').reduce((a,t)=>a+Number(t.amount),0);
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function render(){
+ for(const k of ['income','expense'])document.getElementById(k+'Total').textContent=money(data.sections.filter(s=>s.account===k).reduce((a,s)=>a+net(s),0));
+ const list=data.sections.filter(s=>s.account===currentAccount);
+ document.getElementById('listTitle').textContent=currentAccount==='income'?'أقسام الإيراد العام':'أقسام الخرج العام';
+ document.getElementById('sections').innerHTML=list.length?list.map(s=>'<div class="section"><button class="open" onclick="showSection(\''+s.id+'\')"><div class="row"><strong>'+esc(s.name)+'</strong><span class="pill">فتح الحساب</span></div><div class="balance '+(net(s)>=0?'positive':'negative')+'">'+money(net(s))+'</div><div class="muted">الرصيد: له ناقص عليه · '+s.transactions.length+' عملية</div></button></div>').join(''):'<div class="card empty">لا توجد أقسام بعد. اضغط «إضافة قسم» للبدء.</div>';
+}
+function showAccount(k){currentAccount=k;currentSection=null;document.getElementById('detail').classList.add('hidden');render()}
+function modal(h){document.getElementById('dialog').innerHTML=h;document.getElementById('modal').classList.remove('hidden')}
+function closeModal(){document.getElementById('modal').classList.add('hidden')}
+function openSectionForm(){modal('<h2>إضافة قسم جديد</h2><label class="field"><span>اسم القسم</span><input id="secName" placeholder="مثلاً: مبيعات نقدية"></label><div class="muted">الرصيد الافتتاحي يُحسب: له ناقص عليه</div><label class="field"><span>له (رصيد افتتاحي)</span><input id="openHave" type="number" min="0" step=".01" value="0"></label><label class="field"><span>عليه (رصيد افتتاحي)</span><input id="openOwe" type="number" min="0" step=".01" value="0"></label><div class="actions"><button onclick="addSection()">حفظ القسم</button><button class="secondary" onclick="closeModal()">إلغاء</button></div>')}
+function addSection(){const name=document.getElementById('secName').value.trim();if(!name)return alert('اكتب اسم القسم');data.sections.push({id:Date.now().toString(),account:currentAccount,name,openingHave:Number(document.getElementById('openHave').value||0),openingOwe:Number(document.getElementById('openOwe').value||0),transactions:[]});closeModal();save()}
+function showSection(id){const s=data.sections.find(x=>x.id===id);if(!s)return;currentSection=id;const d=document.getElementById('detail');d.classList.remove('hidden');d.innerHTML='<div class="row"><div><div class="muted">'+(s.account==='income'?'الإيراد العام':'الخرج العام')+'</div><h2>'+esc(s.name)+'</h2></div><button class="secondary" onclick="document.getElementById(\'detail\').classList.add(\'hidden\')">إغلاق</button></div><div class="muted">الرصيد الحالي (له ناقص عليه)</div><div class="balance '+(net(s)>=0?'positive':'negative')+'">'+money(net(s))+'</div><div class="row"><button onclick="openTxForm(\'have\')">＋ له</button><button class="danger" onclick="openTxForm(\'owe\')">＋ عليه</button></div><div class="head"><h2>سجل العمليات</h2></div>'+(s.transactions.length?[...s.transactions].reverse().map(t=>'<div class="tx"><div class="row"><strong>'+esc(t.note||'عملية بدون وصف')+'</strong><strong class="'+(t.side==='have'?'positive':'negative')+'">'+(t.side==='have'?'+':'−')+money(t.amount)+'</strong></div><div class="muted">'+esc(t.date)+'</div></div>').join(''):'<div class="empty">لا توجد عمليات مسجلة</div>')}
+function openTxForm(side){modal('<h2>تسجيل عملية '+(side==='have'?'له':'عليه')+'</h2><label class="field"><span>البيان</span><input id="txNote" placeholder="وصف العملية"></label><label class="field"><span>المبلغ</span><input id="txAmount" type="number" min=".01" step=".01" placeholder="0.00"></label><label class="field"><span>التاريخ</span><input id="txDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></label><div class="actions"><button onclick="addTx(\''+side+'\')">حفظ العملية</button><button class="secondary" onclick="closeModal()">إلغاء</button></div>')}
+function addTx(side){const amount=Number(document.getElementById('txAmount').value);if(!(amount>0))return alert('أدخل مبلغاً صحيحاً');const s=data.sections.find(x=>x.id===currentSection);s.transactions.push({id:Date.now().toString(),side,amount,note:document.getElementById('txNote').value.trim(),date:document.getElementById('txDate').value});closeModal();save();showSection(currentSection)}
+render();
+</script></body></html>
