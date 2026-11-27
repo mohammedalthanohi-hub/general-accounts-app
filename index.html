@@ -98,6 +98,8 @@ function render(){
   document.getElementById('statCount').textContent=money(moveCount);
   document.getElementById('incomeTotal').textContent=money(accountTotal('income'));
   document.getElementById('expenseTotal').textContent=money(accountTotal('expense'));
+  document.getElementById('incomeTotal').className='amount '+(accountTotal('income')<0?'negative':'positive');
+  document.getElementById('expenseTotal').className='amount '+(accountTotal('expense')<0?'negative':'positive');
   document.getElementById('incomeCard').classList.toggle('active',currentAccount==='income');
   document.getElementById('expenseCard').classList.toggle('active',currentAccount==='expense');
   document.getElementById('groupsTitle').textContent=currentAccount==='income'?'حسابات عامة':'موردين';
@@ -151,7 +153,7 @@ function showReport(){
   const rows=collectReport(from,to,account);
   const totalHave=rows.reduce((n,r)=>n+r.have,0),totalOwe=rows.reduce((n,r)=>n+r.owe,0);
   window.currentReportRows=rows;
-  document.getElementById('reportResult').innerHTML='<div class="stats"><div class="stat"><span class="muted">له</span><strong class="positive">'+money(totalHave)+'</strong></div><div class="stat"><span class="muted">عليه</span><strong class="negative">'+money(totalOwe)+'</strong></div><div class="stat"><span class="muted">الصافي</span><strong>'+money(totalHave-totalOwe)+'</strong></div><div class="stat"><span class="muted">الحركات</span><strong>'+money(rows.length)+'</strong></div></div><div class="toolbar"><button onclick="exportReport()">تصدير إلى Excel</button></div><div class="report-table table-wrap"><table><thead><tr><th>الدفتر</th><th>المجموعة</th><th>القسم</th><th>التاريخ</th><th>دخل</th><th>خرج</th><th>الرصيد</th><th>البيان</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.account)+'</td><td>'+esc(r.group)+'</td><td>'+esc(r.section)+'</td><td>'+esc(r.date)+'</td><td>'+money(r.have)+'</td><td>'+money(r.owe)+'</td><td>'+money(r.balance)+'</td><td>'+esc(r.note)+'</td></tr>').join('')+'</tbody></table></div>';
+  document.getElementById('reportResult').innerHTML='<div class="stats"><div class="stat"><span class="muted">دخل</span><strong class="positive">'+money(totalHave)+'</strong></div><div class="stat"><span class="muted">خرج</span><strong class="negative">'+money(totalOwe)+'</strong></div><div class="stat"><span class="muted">الصافي</span><strong>'+money(totalHave-totalOwe)+'</strong></div><div class="stat"><span class="muted">الحركات</span><strong>'+money(rows.length)+'</strong></div></div><div class="toolbar"><button onclick="exportReport()">تصدير إلى Excel</button></div><div class="report-table table-wrap"><table><thead><tr><th>الدفتر</th><th>المجموعة</th><th>القسم</th><th>التاريخ</th><th>دخل</th><th>خرج</th><th>الرصيد</th><th>البيان</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.account)+'</td><td>'+esc(r.group)+'</td><td>'+esc(r.section)+'</td><td>'+esc(r.date)+'</td><td>'+money(r.have)+'</td><td>'+money(r.owe)+'</td><td>'+money(r.balance)+'</td><td>'+esc(r.note)+'</td></tr>').join('')+'</tbody></table></div>';
 }
 async function exportReport(){
   const rows=window.currentReportRows||[];if(!rows.length)return alert('لا توجد بيانات لتصديرها');
