@@ -200,27 +200,34 @@ function collectReport(from='',to='',account='all'){
       });
     }));
   });
-  return rows.sort((a,b)=>a.date.localeCompare(b.date));
+  return rows.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||a.account.localeCompare(b.account)||a.group.localeCompare(b.group)||a.section.localeCompare(b.section));
 }
+let reportRowsAll=[];
 function openReports(){
   modal('<h2>التقارير والكشوفات</h2><label class="field"><span>من تاريخ</span><input id="reportFrom" type="date"></label><label class="field"><span>إلى تاريخ</span><input id="reportTo" type="date"></label><label class="field"><span>الدفتر</span><select id="reportAccount" style="width:100%;padding:12px;border:1px solid #ccd8d2;border-radius:10px;font:inherit"><option value="all">الكل</option><option value="income">حسابات عامة</option><option value="expense">موردين</option></select></label><div class="actions"><button onclick="showReport()">عرض التقرير</button><button class="secondary" onclick="closeModal()">إغلاق</button></div><div id="reportResult"></div>');
 }
 function showReport(){
   const from=document.getElementById('reportFrom').value,to=document.getElementById('reportTo').value,account=document.getElementById('reportAccount').value;
   if(from&&to&&from>to)return alert('تاريخ البداية يجب أن يسبق تاريخ النهاية');
-  const rows=collectReport(from,to,account);
+  reportRowsAll=collectReport(from,to,account);
+  renderReportRows();
+}
+function renderReportRows(){
+  const q=(document.getElementById('reportSearch')?.value||'').trim().toLocaleLowerCase();
+  const rows=reportRowsAll.filter(r=>[r.account,r.group,r.section,r.note,r.date].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
   const totalHave=rows.reduce((n,r)=>n+r.have,0),totalOwe=rows.reduce((n,r)=>n+r.owe,0);
   window.currentReportRows=rows;
-  document.getElementById('reportResult').innerHTML='<div class="stats"><div class="stat"><span class="muted">دخل</span><strong class="positive">'+money(totalHave)+'</strong></div><div class="stat"><span class="muted">خرج</span><strong class="negative">'+money(totalOwe)+'</strong></div><div class="stat"><span class="muted">الصافي</span><strong>'+money(totalHave-totalOwe)+'</strong></div><div class="stat"><span class="muted">الحركات</span><strong>'+money(rows.length)+'</strong></div></div><div class="toolbar"><button onclick="exportReport()">تصدير إلى Excel</button></div><div class="report-table table-wrap"><table><thead><tr><th>الدفتر</th><th>المجموعة</th><th>القسم</th><th>التاريخ</th><th>دخل</th><th>خرج</th><th>الرصيد</th><th>البيان</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.account)+'</td><td>'+esc(r.group)+'</td><td>'+esc(r.section)+'</td><td>'+esc(r.date)+'</td><td>'+money(r.have)+'</td><td>'+money(r.owe)+'</td><td>'+money(r.balance)+'</td><td>'+esc(r.note)+'</td></tr>').join('')+'</tbody></table></div>';
+  document.getElementById('reportResult').innerHTML='<label class="field"><span>ابحث في الحركات والأقسام والمجموعات</span><input id="reportSearch" type="search" placeholder="اكتب اسم القسم أو المجموعة أو البيان..." oninput="renderReportRows()" value="'+esc(q)+'"></label><div class="stats"><div class="stat"><span class="muted">دخل النتائج</span><strong class="positive">'+money(totalHave)+'</strong></div><div class="stat"><span class="muted">خرج النتائج</span><strong class="negative">'+money(totalOwe)+'</strong></div><div class="stat"><span class="muted">الصافي</span><strong>'+money(totalHave-totalOwe)+'</strong></div><div class="stat"><span class="muted">عدد الحركات</span><strong>'+money(rows.length)+'</strong></div></div><div class="toolbar"><button onclick="exportReport()">تصدير إلى Excel</button><span class="muted">مرتبة من الأحدث إلى الأقدم</span></div><div class="report-table table-wrap"><table><thead><tr><th>م</th><th>التاريخ</th><th>الدفتر</th><th>المجموعة</th><th>القسم</th><th>البيان</th><th>دخل</th><th>خرج</th><th>الرصيد</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.account)+'</td><td>'+esc(r.group)+'</td><td>'+esc(r.section)+'</td><td>'+esc(r.note)+'</td><td class="positive">'+(r.have?money(r.have):'—')+'</td><td class="negative">'+(r.owe?money(r.owe):'—')+'</td><td>'+money(r.balance)+'</td></tr>').join('')+'</tbody></table>'+(rows.length?'':'<div class="empty">لا توجد حركات تطابق البحث.</div>')+'</div>';
 }
 async function exportReport(){
   const rows=window.currentReportRows||[];if(!rows.length)return alert('لا توجد بيانات لتصديرها');
-  const headers=['الدفتر','المجموعة','القسم','التاريخ','دخل','خرج','الرصيد','البيان'];
-  const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const csv='\uFEFF'+[headers,...rows.map(r=>[r.account,r.group,r.section,r.date,r.have,r.owe,r.balance,r.note])].map(r=>r.map(cell).join(',')).join('\r\n');
-  const name='تقرير-الحسابات-'+new Date().toISOString().slice(0,10)+'.csv';
-  try{if(window.NativeBackup&&window.NativeBackup.save){await window.NativeBackup.save(csv,name,'text/csv;charset=utf-8');alert('تم تجهيز ملف التقرير. اختر حفظ في الملفات من قائمة المشاركة.');return}}catch(e){console.error('Native export failed',e)}
-  downloadBlob(csv,name,'text/csv;charset=utf-8');
+  const headers=['م','التاريخ','الدفتر','المجموعة','القسم','البيان','دخل','خرج','الرصيد'];
+  const escHtml=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const tr=rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+escHtml(r.date)+'</td><td>'+escHtml(r.account)+'</td><td>'+escHtml(r.group)+'</td><td>'+escHtml(r.section)+'</td><td>'+escHtml(r.note)+'</td><td class="num">'+r.have+'</td><td class="num">'+r.owe+'</td><td class="num">'+r.balance+'</td></tr>').join('');
+  const html='<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,Tahoma,sans-serif;direction:rtl}table{border-collapse:collapse;width:100%;direction:rtl}th,td{border:1px solid #9aa9a1;padding:8px;text-align:center}th{background:#dcebe3;color:#173f32;font-weight:bold}.num{mso-number-format:"#,##0.00";text-align:right}td:nth-child(6){text-align:right}</style></head><body><h2>تقرير الحسابات العامة</h2><p>تاريخ التصدير: '+new Date().toLocaleDateString('ar')+'</p><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+tr+'</tbody></table></body></html>';
+  const name='تقرير-الحسابات-'+new Date().toISOString().slice(0,10)+'.xls';
+  try{if(window.NativeBackup&&window.NativeBackup.save){await window.NativeBackup.save(html,name,'application/vnd.ms-excel;charset=utf-8');alert('تم تجهيز تقرير Excel كجدول منسق. اختر حفظ في الملفات من قائمة المشاركة.');return}}catch(e){console.error('Native export failed',e)}
+  downloadBlob(html,name,'application/vnd.ms-excel;charset=utf-8');
 }
 function downloadBlob(content,name,type){
   const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');
