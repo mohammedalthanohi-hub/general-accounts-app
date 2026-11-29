@@ -213,11 +213,15 @@ function showReport(){
   renderReportRows();
 }
 function renderReportRows(){
-  const q=(document.getElementById('reportSearch')?.value||'').trim().toLocaleLowerCase();
+  const oldSearch=document.getElementById('reportSearch');
+  const cursor=oldSearch?.selectionStart;
+  const q=(oldSearch?.value||'').trim().toLocaleLowerCase();
   const rows=reportRowsAll.filter(r=>[r.account,r.group,r.section,r.note,r.date].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
   const totalHave=rows.reduce((n,r)=>n+r.have,0),totalOwe=rows.reduce((n,r)=>n+r.owe,0);
   window.currentReportRows=rows;
   document.getElementById('reportResult').innerHTML='<label class="field"><span>ابحث في الحركات والأقسام والمجموعات</span><input id="reportSearch" type="search" placeholder="اكتب اسم القسم أو المجموعة أو البيان..." oninput="renderReportRows()" value="'+esc(q)+'"></label><div class="stats"><div class="stat"><span class="muted">دخل النتائج</span><strong class="positive">'+money(totalHave)+'</strong></div><div class="stat"><span class="muted">خرج النتائج</span><strong class="negative">'+money(totalOwe)+'</strong></div><div class="stat"><span class="muted">الصافي</span><strong>'+money(totalHave-totalOwe)+'</strong></div><div class="stat"><span class="muted">عدد الحركات</span><strong>'+money(rows.length)+'</strong></div></div><div class="toolbar"><button onclick="exportReport()">تصدير إلى Excel</button><span class="muted">مرتبة من الأحدث إلى الأقدم</span></div><div class="report-table table-wrap"><table><thead><tr><th>م</th><th>التاريخ</th><th>الدفتر</th><th>المجموعة</th><th>القسم</th><th>البيان</th><th>دخل</th><th>خرج</th><th>الرصيد</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.account)+'</td><td>'+esc(r.group)+'</td><td>'+esc(r.section)+'</td><td>'+esc(r.note)+'</td><td class="positive">'+(r.have?money(r.have):'—')+'</td><td class="negative">'+(r.owe?money(r.owe):'—')+'</td><td>'+money(r.balance)+'</td></tr>').join('')+'</tbody></table>'+(rows.length?'':'<div class="empty">لا توجد حركات تطابق البحث.</div>')+'</div>';
+  const nextSearch=document.getElementById('reportSearch');
+  if(nextSearch){nextSearch.focus();if(cursor!==null&&cursor!==undefined)nextSearch.setSelectionRange(cursor,cursor);}
 }
 async function exportReport(){
   const rows=window.currentReportRows||[];if(!rows.length)return alert('لا توجد بيانات لتصديرها');
