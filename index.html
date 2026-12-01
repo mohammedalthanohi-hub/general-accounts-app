@@ -192,13 +192,22 @@ function restoreData(event){const file=event.target.files&&event.target.files[0]
 function collectReport(from='',to='',account='all'){
   const rows=[];
   ['income','expense'].filter(k=>account==='all'||account===k).forEach(k=>{
-    data.accounts[k].groups.forEach(g=>g.sections.forEach(s=>{
-      let running=Number(s.openingHave||0)-Number(s.openingOwe||0);
-      (s.entries||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(e=>{
-        running+=Number(e.have||0)-Number(e.owe||0);
-        if((!from||e.date>=from)&&(!to||e.date<=to))rows.push({account:k==='income'?'حسابات عامة':'موردين',group:g.name,section:s.name,date:e.date||'',have:Number(e.have||0),owe:Number(e.owe||0),balance:running,note:e.note||''});
+    const groups=data.accounts[k].groups;
+    groups.forEach(g=>{
+      const groupBalance=g.sections.reduce((sum,s)=>sum+baseBalance(s),0);
+      g.sections.forEach(s=>{
+        let running=Number(s.openingHave||0)-Number(s.openingOwe||0);
+        const sectionBalance=baseBalance(s);
+        (s.entries||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(e=>{
+          running+=Number(e.have||0)-Number(e.owe||0);
+          if((!from||e.date>=from)&&(!to||e.date<=to))rows.push({
+            account:k==='income'?'حسابات عامة':'موردين',group:g.name,section:s.name,date:e.date||'',
+            have:Number(e.have||0),owe:Number(e.owe||0),balance:running,
+            sectionBalance,groupBalance,note:e.note||''
+          });
+        });
       });
-    }));
+    });
   });
   return rows.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||a.account.localeCompare(b.account)||a.group.localeCompare(b.group)||a.section.localeCompare(b.section));
 }
@@ -216,22 +225,31 @@ function renderReportRows(){
   const oldSearch=document.getElementById('reportSearch');
   const cursor=oldSearch?.selectionStart;
   const q=(oldSearch?.value||'').trim().toLocaleLowerCase();
-  const rows=reportRowsAll.filter(r=>[r.account,r.group,r.section,r.note,r.date].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
+  const rows=reportRowsAll.filter(r=>[
+    r.account,r.group,r.section,r.note,r.date,r.balance,r.sectionBalance,r.groupBalance,
+    money(r.balance),money(r.sectionBalance),money(r.groupBalance)
+  ].some(v=>String(v??'').toLocaleLowerCase().includes(q)));
   const totalHave=rows.reduce((n,r)=>n+r.have,0),totalOwe=rows.reduce((n,r)=>n+r.owe,0);
   window.currentReportRows=rows;
-  document.getElementById('reportResult').innerHTML='<label class="field"><span>ابحث في الحركات والأقسام والمجموعات</span><input id="reportSearch" type="search" placeholder="اكتب اسم القسم أو المجموعة أو البيان..." oninput="renderReportRows()" value="'+esc(q)+'"></label><div class="stats"><div class="stat"><span class="muted">دخل النتائج</span><strong class="positive">'+money(totalHave)+'</strong></div><div class="stat"><span class="muted">خرج النتائج</span><strong class="negative">'+money(totalOwe)+'</strong></div><div class="stat"><span class="muted">الصافي</span><strong>'+money(totalHave-totalOwe)+'</strong></div><div class="stat"><span class="muted">عدد الحركات</span><strong>'+money(rows.length)+'</strong></div></div><div class="toolbar"><button onclick="exportReport()">تصدير إلى Excel</button><span class="muted">مرتبة من الأحدث إلى الأقدم</span></div><div class="report-table table-wrap"><table><thead><tr><th>م</th><th>التاريخ</th><th>الدفتر</th><th>المجموعة</th><th>القسم</th><th>البيان</th><th>دخل</th><th>خرج</th><th>الرصيد</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.account)+'</td><td>'+esc(r.group)+'</td><td>'+esc(r.section)+'</td><td>'+esc(r.note)+'</td><td class="positive">'+(r.have?money(r.have):'—')+'</td><td class="negative">'+(r.owe?money(r.owe):'—')+'</td><td>'+money(r.balance)+'</td></tr>').join('')+'</tbody></table>'+(rows.length?'':'<div class="empty">لا توجد حركات تطابق البحث.</div>')+'</div>';
+  document.getElementById('reportResult').innerHTML='<label class="field"><span>ابحث في الحركات والأقسام والمجموعات والأرصدة</span><input id="reportSearch" type="search" placeholder="اسم القسم أو المجموعة أو البيان أو قيمة الرصيد..." oninput="renderReportRows()" value="'+esc(q)+'"></label><div class="stats"><div class="stat"><span class="muted">دخل النتائج</span><strong class="positive">'+money(totalHave)+'</strong></div><div class="stat"><span class="muted">خرج النتائج</span><strong class="negative">'+money(totalOwe)+'</strong></div><div class="stat"><span class="muted">الصافي</span><strong>'+money(totalHave-totalOwe)+'</strong></div><div class="stat"><span class="muted">عدد الحركات</span><strong>'+money(rows.length)+'</strong></div></div><div class="toolbar"><button onclick="exportReport()">تصدير إلى Excel</button><span class="muted">مرتبة من الأحدث إلى الأقدم</span></div><div class="report-table table-wrap"><table><thead><tr><th>م</th><th>التاريخ</th><th>الدفتر</th><th>المجموعة</th><th>القسم</th><th>البيان</th><th>دخل</th><th>خرج</th><th>رصيد الحركة</th><th>رصيد القسم</th><th>رصيد المجموعة</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.account)+'</td><td>'+esc(r.group)+'</td><td>'+esc(r.section)+'</td><td>'+esc(r.note)+'</td><td class="positive">'+(r.have?money(r.have):'—')+'</td><td class="negative">'+(r.owe?money(r.owe):'—')+'</td><td>'+money(r.balance)+'</td><td>'+money(r.sectionBalance)+'</td><td>'+money(r.groupBalance)+'</td></tr>').join('')+'</tbody></table>'+(rows.length?'':'<div class="empty">لا توجد حركات تطابق البحث.</div>')+'</div>';
   const nextSearch=document.getElementById('reportSearch');
   if(nextSearch){nextSearch.focus();if(cursor!==null&&cursor!==undefined)nextSearch.setSelectionRange(cursor,cursor);}
 }
 async function exportReport(){
   const rows=window.currentReportRows||[];if(!rows.length)return alert('لا توجد بيانات لتصديرها');
-  const headers=['م','التاريخ','الدفتر','المجموعة','القسم','البيان','دخل','خرج','الرصيد'];
-  const escHtml=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  const tr=rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+escHtml(r.date)+'</td><td>'+escHtml(r.account)+'</td><td>'+escHtml(r.group)+'</td><td>'+escHtml(r.section)+'</td><td>'+escHtml(r.note)+'</td><td class="num">'+r.have+'</td><td class="num">'+r.owe+'</td><td class="num">'+r.balance+'</td></tr>').join('');
-  const html='<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,Tahoma,sans-serif;direction:rtl}table{border-collapse:collapse;width:100%;direction:rtl}th,td{border:1px solid #9aa9a1;padding:8px;text-align:center}th{background:#dcebe3;color:#173f32;font-weight:bold}.num{mso-number-format:"#,##0.00";text-align:right}td:nth-child(6){text-align:right}</style></head><body><h2>تقرير الحسابات العامة</h2><p>تاريخ التصدير: '+new Date().toLocaleDateString('ar')+'</p><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+tr+'</tbody></table></body></html>';
-  const name='تقرير-الحسابات-'+new Date().toISOString().slice(0,10)+'.xls';
-  try{if(window.NativeBackup&&window.NativeBackup.save){await window.NativeBackup.save(html,name,'application/vnd.ms-excel;charset=utf-8');alert('تم تجهيز تقرير Excel كجدول منسق. اختر حفظ في الملفات من قائمة المشاركة.');return}}catch(e){console.error('Native export failed',e)}
-  downloadBlob(html,name,'application/vnd.ms-excel;charset=utf-8');
+  const headers=['م','التاريخ','الدفتر','المجموعة','القسم','البيان','دخل','خرج','رصيد الحركة','رصيد القسم','رصيد المجموعة'];
+  const matrix=[headers,...rows.map((r,i)=>[i+1,r.date,r.account,r.group,r.section,r.note,r.have,r.owe,r.balance,r.sectionBalance,r.groupBalance])];
+  const name='تقرير-الحسابات-'+new Date().toISOString().slice(0,10)+'.xlsx';
+  try{
+    if(window.NativeBackup&&window.NativeBackup.exportExcel){
+      await window.NativeBackup.exportExcel(matrix,name);
+      alert('تم إنشاء ملف Excel بصيغة XLSX الصحيحة. اختر حفظ في الملفات من قائمة المشاركة.');
+      return;
+    }
+  }catch(e){console.error('Excel export failed',e);alert('تعذر إنشاء ملف Excel. '+(e.message||''));return;}
+  const csv='\\uFEFF'+matrix.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+  downloadBlob(csv,name.replace(/\\.xlsx$/,'.csv'),'text/csv;charset=utf-8');
+  alert('تم تنزيل التقرير بصيغة CSV المتوافقة مع Excel بدلاً من ملف XLSX غير سليم.');
 }
 function downloadBlob(content,name,type){
   const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');
