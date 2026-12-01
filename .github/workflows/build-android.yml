@@ -5,6 +5,7 @@ on:
     branches: [ main ]
     paths:
       - 'index.html'
+      - 'native-bridge.js'
       - 'package.json'
       - 'capacitor.config.json'
       - 'manifest.webmanifest'
